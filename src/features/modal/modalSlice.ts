@@ -6,7 +6,7 @@ import {
 import type { Product } from '../../shared/types'
 
 export const fetchProducts = createAsyncThunk<Product[]>(
-  'products/fetch',
+  'shop/fetchProducts',
   async () => {
     const res = await fetch(
       'https://res.cloudinary.com/sivadass/raw/upload/v1535817394/json/products.json'
@@ -16,27 +16,51 @@ export const fetchProducts = createAsyncThunk<Product[]>(
   }
 )
 
-type productState = {
+export type CartItem = {
+  id: number
+  product: Product
+  quantity: number
+}
+
+interface ShopState {
   items: Product[]
+  cart: CartItem[]
   loading: boolean
   error: string | null
 }
 
-const initialState: productState = {
+const initialState: ShopState = {
   items: [],
+  cart: [],
   loading: false,
   error: null,
 }
 
-const productSlice = createSlice({
-  name: 'products',
+const shopSlice = createSlice({
+  name: 'shop',
   initialState,
   reducers: {
-    clearProducts(state) {
-      state.items = []
+    addToCart(
+      state,
+      action: PayloadAction<{ product: Product; quantity: number }>
+    ) {
+      const { product, quantity } = action.payload
+      const index = state.cart.findIndex((i) => i.id === product.id)
+      if (index !== -1) {
+        state.cart[index].quantity += quantity
+      } else {
+        state.cart.push({ id: product.id, product, quantity })
+      }
     },
-    setManualError(state, action: PayloadAction<string>) {
-      state.error = action.payload
+    changeQuantity(
+      state,
+      action: PayloadAction<{ id: number; delta: number }>
+    ) {
+      const item = state.cart.find((i) => i.id === action.payload.id)
+      if (item) {
+        item.quantity += action.payload.delta
+        if (item.quantity < 1) item.quantity = 1
+      }
     },
   },
   extraReducers: (builder) => {
@@ -59,5 +83,5 @@ const productSlice = createSlice({
   },
 })
 
-export const { clearProducts, setManualError } = productSlice.actions
-export default productSlice.reducer
+export const { addToCart, changeQuantity } = shopSlice.actions
+export default shopSlice.reducer

@@ -4,6 +4,7 @@ import svgr from 'vite-plugin-svgr'
 
 export default defineConfig({
   plugins: [react(), svgr()],
+  base: '/Shop-ReduxRTK-Thunk/',
   test: {
     environment: 'jsdom',
     globals: true,

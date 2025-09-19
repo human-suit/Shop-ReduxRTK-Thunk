@@ -1,58 +1,47 @@
 import style from './styles/index.module.scss'
 import Header from '../widgets/Header'
 import VegetableList from '../widgets/VegetablesList'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { Card, Loader } from '../shared/ui'
-import type { Product } from '../shared/types'
 import { useAppDispatch, useAppSelector } from '../hooks/useReduxHooks'
-import { fetchProducts } from '../features/modal/modalSlice'
+import {
+  fetchProducts,
+  addToCart,
+  type CartItem,
+} from '../features/modal/modalSlice'
+import type { Product } from '../shared/types'
 
-type CartItem = {
-  id: number
-  product: Product
-  quantity: number
-}
-
-function App() {
-  const [byeProd, setArr] = useState<CartItem[]>([])
-  const { items: products, loading } = useAppSelector((state) => state.products)
+export default function App() {
   const dispatch = useAppDispatch()
+  const { items: products, cart, loading } = useAppSelector((s) => s.products)
+  const cartItems: CartItem[] = cart
 
-  const addSum = (id: number, newItem: Product, kol: number) => {
-    const index = byeProd.findIndex((item) => item.id === id)
-
-    if (index !== -1) {
-      const updatedArr = byeProd.map((item) =>
-        item.id === id ? { ...item, quantity: item.quantity + kol } : item
-      )
-      setArr(updatedArr)
-    } else {
-      const updatedArr = [
-        ...byeProd,
-        { id: id, product: newItem, quantity: kol },
-      ]
-      setArr(updatedArr)
-    }
+  const addSum = (product: Product, quantity: number) => {
+    dispatch(addToCart({ product, quantity }))
   }
 
   useEffect(() => {
     dispatch(fetchProducts())
-
-    fetchProducts()
   }, [dispatch])
 
   return (
     <div className={style.main}>
-      <Header count={byeProd.length} arrBye={byeProd} setArr={setArr} />
-
+      <Header count={cartItems.length} />
       <VegetableList
         label="Catalog"
         children={
           <div className={style.flex}>
             {loading && <Loader />}
             {!loading &&
-              products.map((product) => (
-                <Card product={product} key={product.id} setSum={addSum} />
+              products.map((p) => (
+                <Card
+                  key={p.id}
+                  product={p}
+                  quantityInCart={
+                    cartItems.find((i) => i.id === p.id)?.quantity ?? 0
+                  }
+                  onAddToCart={addSum}
+                />
               ))}
           </div>
         }
@@ -60,5 +49,3 @@ function App() {
     </div>
   )
 }
-
-export default App

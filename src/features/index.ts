@@ -1,1 +1,1 @@
-export * from './addShop'
+export * from './modal/modalSlice'

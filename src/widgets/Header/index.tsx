@@ -1,49 +1,32 @@
 import { Logo, Button, Pusher } from '../../shared/ui'
 import style from './index.module.scss'
 import { BasketSvg } from '../../shared/assets/'
-import { useEffect, useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Modal } from '../../shared/ui'
-import type { Product } from '../../app/App'
-// import shop from '../../shared/assets/'
+import { useAppSelector, useAppDispatch } from '../../hooks/useReduxHooks'
+import { changeQuantity, type CartItem } from '../../features/modal/modalSlice'
 
-type CartItem = {
-  id: number
-  product: Product
-  quantity: number
-}
-
-interface propsType {
+interface PropsType {
   count: number
-  arrBye: CartItem[]
-  setArr: React.Dispatch<React.SetStateAction<CartItem[]>>
 }
 
-export default function Header({ count, arrBye, setArr }: propsType) {
+export default function Header({ count }: PropsType) {
+  const dispatch = useAppDispatch()
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false)
+  const cartItems: CartItem[] = useAppSelector((s) => s.products.cart)
   const [sum, setSum] = useState<number>(0)
 
-  const increaseQuantity = (id: number, isMin: boolean) => {
-    let updatedArr
-    if (isMin) {
-      updatedArr = arrBye.map((item) =>
-        item.id === id ? { ...item, quantity: item.quantity + 1 } : item
-      )
-    } else {
-      updatedArr = arrBye.map((item) =>
-        item.id === id ? { ...item, quantity: item.quantity + -1 } : item
-      )
-    }
-
-    setArr(updatedArr)
+  const increaseQuantity = (id: number, delta: number) => {
+    dispatch(changeQuantity({ id, delta }))
   }
 
   useEffect(() => {
-    const total = arrBye.reduce(
+    const total = cartItems.reduce(
       (acc, item) => acc + item.product.price * item.quantity,
       0
     )
     setSum(total)
-  }, [arrBye])
+  }, [cartItems])
 
   return (
     <div className={style.header}>
@@ -57,7 +40,7 @@ export default function Header({ count, arrBye, setArr }: propsType) {
       />
       <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)}>
         <ul className={style.blockBasket}>
-          {arrBye.map((item) => (
+          {cartItems.map((item) => (
             <li key={item.id}>
               <img src={item.product.image} alt={item.product.name} />
               <div>
@@ -67,10 +50,9 @@ export default function Header({ count, arrBye, setArr }: propsType) {
                   <Pusher
                     count={item.quantity}
                     onClickMin={() =>
-                      item.quantity > 1 &&
-                      increaseQuantity(item.product.id, false)
+                      item.quantity > 1 && increaseQuantity(item.id, -1)
                     }
-                    onClickPlus={() => increaseQuantity(item.product.id, true)}
+                    onClickPlus={() => increaseQuantity(item.id, 1)}
                   />
                 </div>
               </div>
